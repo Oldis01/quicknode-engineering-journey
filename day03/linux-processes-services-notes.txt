@@ -1,0 +1,376 @@
+
+mkdir -p ~/quicknode-journey/day03
+
+cat > ~/quicknode-journey/day03/linux-processes-services-notes.txt <<'EOF'
+============================================================
+QUICKNODE ENGINEERING JOURNEY
+DAY 03 - LINUX PROCESSES, SERVICES AND SYSTEMD
+Date: 17 December 2026
+Hostname: homelab01
+User: oldis
+============================================================
+
+1. LEARNING OBJECTIVES
+------------------------------------------------------------
+- Understand Linux processes and process identification.
+- Inspect running processes and their relationships.
+- Understand process states and signals.
+- Manage services using systemd.
+- Investigate service logs using journalctl.
+- Troubleshoot a failed Linux service.
+- Create and manage a temporary systemd service.
+
+2. LINUX PROCESS FUNDAMENTALS
+------------------------------------------------------------
+A process is an instance of a running program.
+
+Important identifiers:
+- PID: Process ID, uniquely identifies a process.
+- PPID: Parent Process ID.
+- UID: User ID associated with the process.
+
+PID 1:
+- The first userspace process.
+- On this Ubuntu system, PID 1 is systemd.
+- It manages services and system startup.
+
+Useful commands:
+
+ps aux
+    Displays processes with detailed information.
+
+ps -ef
+    Displays processes in full-format listing.
+
+pstree -p
+    Displays processes in a tree structure with PIDs.
+
+pgrep -a PROCESS
+    Finds processes by name and displays their commands.
+
+ps -o pid,ppid,user,stat,%cpu,%mem,cmd -p PID
+    Displays selected information about a process.
+
+ps -u oldis -f
+    Displays processes belonging to oldis.
+
+ps -e --no-headers | wc -l
+    Counts processes without counting the header.
+
+3. PROCESS STATES
+------------------------------------------------------------
+Common Linux process states:
+
+R = Running or runnable
+S = Interruptible sleep
+D = Uninterruptible sleep
+T = Stopped or traced
+Z = Zombie
+I = Idle kernel thread
+
+Additional STAT indicators:
+s = Session leader
+l = Multithreaded process
+
+Example:
+STAT = Ssl
+- S: Interruptible sleep
+- s: Session leader
+- l: Multithreaded process
+
+4. PROCESS SIGNALS AND MANAGEMENT
+------------------------------------------------------------
+Signals are used to communicate with processes.
+
+Important signals:
+
+SIGTERM (15):
+    Requests graceful process termination.
+
+SIGKILL (9):
+    Forces process termination.
+    Cannot be caught or ignored.
+
+SIGSTOP:
+    Stops a process.
+
+SIGCONT:
+    Resumes a stopped process.
+
+Practical commands:
+
+sleep 300 &
+    Starts a background process.
+
+jobs -l
+    Lists shell jobs and their PIDs.
+
+kill -STOP PID
+    Stops a process.
+
+kill -CONT PID
+    Resumes a process.
+
+kill -TERM PID
+    Requests process termination.
+
+ps -p PID
+    Checks whether a process still exists.
+
+Completed practical exercise:
+- Started sleep 300 in the background.
+- Observed its S state.
+- Sent SIGSTOP and observed T.
+- Sent SIGCONT and observed S.
+- Sent SIGTERM and confirmed termination.
+
+5. SYSTEMD AND SERVICES
+------------------------------------------------------------
+systemd is the system and service manager.
+
+A service is a background program managed by systemd.
+
+Important commands:
+
+systemctl status SERVICE
+    Displays service status and recent logs.
+
+systemctl start SERVICE
+    Starts a service.
+
+systemctl stop SERVICE
+    Stops a service.
+
+systemctl restart SERVICE
+    Restarts a service.
+
+systemctl reload SERVICE
+    Requests configuration reload if supported.
+
+systemctl enable SERVICE
+    Configures automatic startup at boot.
+
+systemctl disable SERVICE
+    Removes automatic startup configuration.
+
+systemctl is-active SERVICE
+    Checks whether a service is currently active.
+
+systemctl is-enabled SERVICE
+    Checks whether a service is enabled at boot.
+
+systemctl list-units --type=service --state=running
+    Lists running services.
+
+systemctl cat SERVICE
+    Displays the service unit configuration.
+
+systemctl show SERVICE -p MainPID
+    Displays the main process PID.
+
+Important distinction:
+- active: service is currently running or active.
+- enabled: service is configured to start automatically at boot.
+
+A service can be active but disabled, or enabled but inactive.
+
+6. DOCKER AND CONTAINERD INVESTIGATION
+------------------------------------------------------------
+Observed on homelab01:
+
+docker.service:
+- Active: running
+- Enabled: yes
+- Main PID: 1342 (dockerd)
+
+containerd.service:
+- Active: running
+- Enabled: yes
+- Main PID: 1228 (containerd)
+
+Docker and containerd are separate systemd-managed services.
+
+Docker's systemd configuration included:
+- Type=notify
+- ExecStart=/usr/bin/dockerd ...
+- Restart=always
+- RestartSec=2
+
+These directives describe startup, readiness notification
+and restart behavior.
+
+7. LOG MANAGEMENT WITH JOURNALCTL
+------------------------------------------------------------
+journalctl queries the systemd journal.
+
+Useful commands:
+
+journalctl -u SERVICE
+    Displays logs for a service.
+
+journalctl -u SERVICE -n 20 --no-pager
+    Displays the latest 20 service log entries.
+
+journalctl -u SERVICE -f
+    Follows service logs continuously.
+
+journalctl -b
+    Displays logs from the current boot.
+
+journalctl -b -p err
+    Displays errors and more severe messages from this boot.
+
+journalctl -u SERVICE -p warning
+    Displays warnings and more severe messages.
+
+journalctl -xeu SERVICE
+    Displays recent service-related logs with explanations.
+
+Press Ctrl+C to stop following live logs.
+Press q to exit a pager.
+
+Docker logs showed successful daemon initialization.
+No Docker warning-level entries were found in the
+available journal entries.
+
+8. SERVICE TROUBLESHOOTING CASE
+------------------------------------------------------------
+Problem:
+console-setup.service failed during system startup.
+
+Investigation:
+1. systemctl status console-setup.service
+2. journalctl -u console-setup.service -b
+3. cat /etc/default/keyboard
+4. localectl status
+5. grep -Rni "custom" /etc/default/keyboard ...
+
+Root cause:
+The keyboard configuration contained:
+
+XKBMODEL="pc105"
+XKBLAYOUT="custom"
+
+The system could not find the XKB definition:
+symbols/custom
+
+The physical keyboard is French AZERTY.
+
+Correction:
+- Created a backup of /etc/default/keyboard.
+- Set the X11 layout using localectl.
+- Discovered that /etc/default/keyboard still contained
+  the old custom layout.
+- Corrected XKBLAYOUT to "fr".
+- Restarted console-setup.service.
+
+Verification:
+journalctl showed:
+
+Finished console-setup.service.
+
+Lesson:
+Always identify the configuration file actually consumed
+by a service. Changing one configuration interface does
+not necessarily update every related configuration file.
+
+9. NETWORK INTERFACE INVESTIGATION
+------------------------------------------------------------
+Command:
+networkctl list
+
+Observed:
+- lo: loopback interface.
+- ens33: routable and configured.
+- docker0: bridge, no-carrier, unmanaged.
+
+The main ens33 interface was operational.
+
+A missing veth interface message appeared in the journal.
+This can occur during virtual network interface cleanup
+and does not automatically indicate a persistent failure.
+
+10. TEMPORARY SYSTEMD SERVICE LAB
+------------------------------------------------------------
+Created a transient service:
+
+sudo systemd-run \
+  --unit=qn-demo \
+  --description="QuickNode training service" \
+  /usr/bin/sleep 600
+
+Inspected it:
+
+systemctl status qn-demo.service
+systemctl show qn-demo.service -p MainPID
+sudo journalctl -u qn-demo.service --no-pager
+
+Observed:
+- Unit: qn-demo.service
+- Main PID: 11490
+- Process: /usr/bin/sleep 600
+- State: active (running)
+- Type: transient
+
+Stopped the service:
+
+sudo systemctl stop qn-demo.service
+
+Verified:
+
+systemctl is-active qn-demo
+
+Result:
+inactive
+
+A transient unit is created dynamically and does not
+require a permanent service unit file.
+
+11. IMPORTANT COMMAND SUMMARY
+------------------------------------------------------------
+Process inspection:
+ps aux
+ps -ef
+pstree -p
+pgrep -a PROCESS
+jobs -l
+
+Process control:
+kill -STOP PID
+kill -CONT PID
+kill -TERM PID
+
+Service management:
+systemctl status SERVICE
+systemctl start SERVICE
+systemctl stop SERVICE
+systemctl restart SERVICE
+systemctl enable SERVICE
+systemctl is-active SERVICE
+systemctl is-enabled SERVICE
+
+Log analysis:
+journalctl -u SERVICE
+journalctl -u SERVICE -n 20
+journalctl -u SERVICE -f
+journalctl -b -p err
+
+12. DAY 3 COMPLETION CHECKLIST
+------------------------------------------------------------
+[✓] Understand PID and PPID.
+[✓] Inspect processes using ps, pgrep and pstree.
+[✓] Understand common process states.
+[✓] Practise STOP, CONT and TERM signals.
+[✓] Understand systemd service management.
+[✓] Inspect Docker and containerd.
+[✓] Read and filter system logs.
+[✓] Troubleshoot console-setup.service.
+[✓] Create and stop a transient systemd service.
+
+DAY 3 STATUS: COMPLETED
+
+============================================================
+END OF DAY 03 NOTES
+============================================================
+EOF
+
