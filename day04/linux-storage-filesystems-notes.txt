@@ -1,0 +1,237 @@
+
+QUICKNODE ENGINEERING JOURNEY
+DAY 04 - LINUX STORAGE AND FILESYSTEMS
+Date: December 18, 2026
+
+========================================
+1. DISK AND PARTITION INSPECTION
+========================================
+
+Commands:
+lsblk
+lsblk -o NAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS
+sudo blkid
+sudo fdisk -l
+
+Important concepts:
+- Disk: physical or virtual storage device.
+- Partition: logical division of a disk.
+- Filesystem: structure used to organize and store files.
+- UUID: unique identifier of a filesystem.
+
+My VM:
+- Disk: /dev/sda (50 GB)
+- Boot partition: /dev/sda2 (2 GB)
+- LVM partition: /dev/sda3 (~48 GB)
+- Root filesystem: ext4 (~40 GB)
+
+========================================
+2. FILESYSTEM CAPACITY AND DISK USAGE
+========================================
+
+Commands:
+df -h
+df -hT
+du -h --max-depth=1 DIRECTORY
+sudo du -xhd1 /var 2>/dev/null | sort -h
+find FILES_DIRECTORY -type f
+
+Difference:
+- df reports filesystem space usage.
+- du estimates space occupied by files and directories.
+
+My investigation:
+- Root filesystem: 40 GB, 41% used.
+- /var: approximately 1.1 GB.
+- /var/lib: approximately 835 MB.
+- /home: approximately 6.9 GB.
+- ~/paths/C: was an unexpected 6.7 GB directory.
+
+========================================
+3. MOUNTING AND FILESYSTEMS
+========================================
+
+Commands:
+findmnt
+findmnt /
+findmnt /boot
+mount
+sudo mount DEVICE MOUNTPOINT
+sudo umount MOUNTPOINT
+
+Mount options:
+- rw: read and write.
+- ro: read-only.
+- relatime: optimized access-time updates.
+- noexec: prevent execution of files.
+- nosuid: ignore SUID and SGID bits.
+- nodev: do not interpret device files.
+
+Created a 100 MB ext4 filesystem image:
+mkdir -p ~/storge-lab
+sudo fallocate -l 100M ~/storge-lab/storge.img
+sudo mkfs.ext4 ~/storge-lab/storge.img
+
+Mounted it using a loop device:
+sudo mkdir -p /mnt/qn-storage-lab
+sudo mount -o loop ~/storge-lab/storge.img /mnt/qn-storage-lab
+
+Verified with:
+findmnt /mnt/qn-storage-lab
+df -hT /mnt/qn-storage-lab
+losetup -a
+
+========================================
+4. PERSISTENT MOUNTS - /etc/fstab
+========================================
+
+Configuration file:
+/etc/fstab
+
+Six fields:
+1. Filesystem source
+2. Mount point
+3. Filesystem type
+4. Mount options
+5. Dump
+6. Filesystem check pass
+
+Created backup:
+sudo cp /etc/fstab /etc/fstab.backup-day04
+
+Added:
+ /home/oldis/storge-lab/storge.img /mnt/qn-storage-lab ext4 loop,nofail 0 2
+
+Validated:
+sudo findmnt --verify --verbose
+
+Reloaded systemd:
+sudo systemctl daemon-reload
+
+Tested:
+sudo umount /mnt/qn-storage-lab
+sudo mount -a
+findmnt /mnt/qn-storage-lab
+
+Result: persistent mount successfully verified.
+
+========================================
+5. LVM FUNDAMENTALS
+========================================
+
+LVM architecture:
+
+Physical Disk
+     |
+Physical Volume (PV)
+     |
+Volume Group (VG)
+     |
+Logical Volume (LV)
+     |
+Filesystem
+     |
+Mount Point
+
+Commands:
+sudo pvs
+sudo vgs
+sudo lvs
+sudo pvdisplay
+sudo vgdisplay
+sudo lvdisplay
+
+My LVM configuration:
+PV: /dev/sda3
+VG: ubuntu-vg
+Existing LV: ubuntu-lv (40 GB)
+New LV: qn-data (1.5 GB)
+
+========================================
+6. LVM PRACTICAL EXERCISE
+========================================
+
+Created logical volume:
+sudo lvcreate -L 1G -n qn-data ubuntu-vg
+
+Created ext4 filesystem:
+sudo mkfs.ext4 /dev/ubuntu-vg/qn-data
+
+Checked UUID:
+sudo blkid /dev/ubuntu-vg/qn-data
+
+Created mount point:
+sudo mkdir -p /mnt/qn-data
+
+Mounted:
+sudo mount /dev/ubuntu-vg/qn-data /mnt/qn-data
+
+Tested file writing:
+echo "QuickNode LVM storage test - Day 4" | sudo tee /mnt/qn-data/test.txt
+
+Read file:
+cat /mnt/qn-data/test.txt
+
+========================================
+7. LVM EXPANSION
+========================================
+
+Expanded logical volume and filesystem:
+sudo lvextend -L +512M -r /dev/ubuntu-vg/qn-data
+
+Important:
+- lvextend increases logical volume capacity.
+- -L +512M adds 512 MB.
+- -r automatically resizes the filesystem.
+
+Verified:
+sudo lvs
+df -hT /mnt/qn-data
+
+Result:
+- Initial LV: 1 GB
+- Expanded LV: 1.5 GB
+- Filesystem: approximately 1.5 GB
+
+========================================
+8. STORAGE TROUBLESHOOTING
+========================================
+
+Useful commands:
+df -hT
+du -xhd1 /
+sudo lvs
+sudo vgs
+sudo pvs
+findmnt
+sudo journalctl -p err -b
+
+Troubleshooting principles:
+- Identify the affected filesystem.
+- Investigate directories consuming space.
+- Check VG free space.
+- Determine whether the LV can be extended.
+- Expand the filesystem after extending the LV.
+- Avoid deleting unknown system files.
+
+========================================
+9. DAY 04 FINAL RESULTS
+========================================
+
+Successfully completed:
+- Disk and partition inspection.
+- Filesystem identification.
+- Disk usage analysis.
+- Temporary ext4 filesystem creation.
+- Loop device mounting.
+- Persistent mounting with fstab.
+- LVM logical volume creation.
+- ext4 formatting.
+- Logical volume mounting.
+- LVM and filesystem expansion.
+- Storage troubleshooting exercise.
+
+Key lesson:
+Linux storage administration requires understanding
+the relationship between disks, partitions, LVM,
+filesystems, mount points and available capacity.

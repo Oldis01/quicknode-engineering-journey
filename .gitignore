@@ -1,0 +1,20 @@
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Test and tooling caches
+.pytest_cache/
+.mypy_cache/
+
+# Local Day 2 permission lab artifacts
+day02/access-lab/
+day02/private-config.txt
+day02/private.txt
+day02/scripts/
+day02/shared.txt
+day02/special-permissions-lab/
+day02/umask-test.txt

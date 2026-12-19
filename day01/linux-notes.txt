@@ -1,0 +1,47 @@
+DAY 01 - LINUX FUNDAMENTALS
+
+System:
+- Distribution: Ubuntu 26.04.1 LTS
+- Hostname: homelab01
+- Architecture: x86_64
+- User: oldis
+
+Linux concepts:
+- Linux is an open-source operating system kernel.
+- The kernel manages hardware and system resources.
+- A Linux distribution combines the kernel with system software.
+- Absolute paths start from /.
+- Relative paths depend on the current working directory.
+
+Important filesystem directories:
+/etc   - Configuration
+/home  - User directories
+/var   - Variable data and logs
+/tmp   - Temporary files
+/usr   - Applications and utilities
+/dev   - Device interfaces
+/proc  - Process and kernel information
+/sys   - Kernel and device information
+
+Commands practiced:
+pwd, whoami, hostname, uname, cat, ls,
+mkdir, rmdir, touch, cd
+
+NETWORKING:
+- Main interface: ens33
+- VM IPv4 address: 192.168.119.128/24
+- Default gateway: 192.168.119.2
+- DNS server: 192.168.119.2
+- Docker bridge: docker0 (172.17.0.1/16)
+- SSH: active, listening on TCP port 22
+- DNS resolver: systemd-resolved
+- Connectivity to 1.1.1.1: successful
+- DNS resolution for google.com: successful
+
+RESOURCE BASELINE:
+- RAM: approximately 5.2 GiB
+- Available memory: approximately 4.6 GiB
+- Swap: 4 GiB
+- Root filesystem: 40 GB
+- Root filesystem usage: 41%
+- CPU load: low

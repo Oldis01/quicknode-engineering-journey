@@ -1,0 +1,65 @@
+
+DAY 02 — LINUX PERMISSIONS AND ACCESS CONTROL
+
+1. BASIC PERMISSIONS
+- r = read (4)
+- w = write (2)
+- x = execute (1)
+- u = owner
+- g = group
+- o = others
+
+2. NUMERIC PERMISSIONS
+- 600 = owner read/write
+- 640 = owner read/write, group read
+- 644 = owner read/write, others read
+- 700 = owner full access
+- 750 = owner full, group read/execute
+- 755 = owner full, others read/execute
+- 775 = owner/group full, others read/execute
+
+3. DIRECTORY PERMISSIONS
+- r = list filenames
+- w = create/delete/rename directory entries
+- x = traverse/search directory
+- Without x, accessing entries by name is restricted.
+
+4. OWNERSHIP
+- chown = change owner/group
+- chgrp = change group
+- chmod = change permissions
+
+5. UMASK
+- Default file mode starts at 666.
+- Default directory mode starts at 777.
+- umask 0002 produces files 664 and directories 775.
+- umask 0077 produces files 600 and directories 700.
+
+6. SPECIAL PERMISSIONS
+- SUID = 4000
+- SGID = 2000
+- Sticky bit = 1000
+
+7. PRACTICAL EXAMPLES
+- /usr/bin/passwd uses SUID.
+- /tmp uses sticky bit.
+- SGID on shared directories provides group inheritance.
+- chmod 2775 shared-directory enables SGID.
+- chmod 1777 shared-directory enables sticky bit.
+
+8. SECURITY AUDITING
+- find / -type f -perm -4000 -ls 2>/dev/null
+- find . -type f -perm -0002 -ls
+- find . \( -perm -4000 -o -perm -2000 \) -ls
+- ls -la
+- stat filename
+- id username
+- getent group groupname
+
+9. SECURITY PRINCIPLES
+- Restrict access to sensitive files.
+- Avoid unnecessary world-writable permissions.
+- Audit SUID/SGID executables.
+- Use dedicated groups for shared resources.
+- Apply least privilege.
+- Treat Docker group membership as highly privileged.
